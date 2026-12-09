@@ -4,7 +4,7 @@ go 1.21
 
 require (
 	github.com/gookit/goutil v0.10.0
-	github.com/gookit/ini/v2 v2.3.4
+	github.com/gookit/ini/v2 v2.3.5
 )
 
 require (
