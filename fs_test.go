@@ -2,6 +2,8 @@ package i18n
 
 import (
 	"embed"
+	"os"
+	"path/filepath"
 	"testing"
 	"testing/fstest"
 
@@ -69,4 +71,32 @@ func TestInitFS(t *testing.T) {
 func TestWithFS_nilRestoresOSFiles(t *testing.T) {
 	l := NewWithFS(testdataFS, "testdata", "en", fsLanguages).WithFS(nil).Init()
 	assert.Eq(t, "Blog", l.Dt("name"))
+}
+
+func TestDirModeWithoutINIFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "en"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	files := fstest.MapFS{
+		"lang/en/README.md": {Data: []byte("not a translation")},
+	}
+	langs := map[string]string{"en": "English"}
+	for name, l := range map[string]*I18n{
+		"empty directory":   New(dir, "en", langs),
+		"placeholder in FS": NewWithFS(files, "lang", "en", langs),
+	} {
+		t.Run(name, func(t *testing.T) {
+			l.LoadMode = DirMode
+			l.FallbackLang = "en"
+			l.Init()
+			assert.False(t, l.HasKey("en", "name"))
+			assert.Eq(t, "name", l.Dt("name"))
+			assert.Eq(t, "name", l.Tr("fr", "name"))
+			assert.Eq(t, "", l.Export("en"))
+			assert.NoErr(t, l.LoadString("en", "name = Blog"))
+			l.Init()
+			assert.Eq(t, "Blog", l.Dt("name"))
+		})
+	}
 }
