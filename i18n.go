@@ -47,7 +47,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"io/ioutil"
 	"os"
 	"path"
 	"strings"
@@ -335,6 +334,14 @@ func (l *I18n) loadSingleFiles() {
 	}
 }
 
+// A registered language needs a data store even if its directory has no INI files.
+func (l *I18n) dirData(lang string) *ini.Ini {
+	if l.data[lang] == nil {
+		l.data[lang] = ini.New()
+	}
+	return l.data[lang]
+}
+
 // load language files when LoadMode is 1
 func (l *I18n) loadDirFiles() {
 	if l.fsys != nil {
@@ -345,12 +352,12 @@ func (l *I18n) loadDirFiles() {
 
 	for lang := range l.languages {
 		dirPath := l.langDir + pathSep + lang
-		files, err := ioutil.ReadDir(dirPath)
+		files, err := os.ReadDir(dirPath)
 		if err != nil {
 			panic("read dir fail: " + dirPath + ", error " + err.Error())
 		}
 
-		sl := l.data[lang]
+		sl := l.dirData(lang)
 
 		for _, fi := range files {
 			// skip dir and filter the specified format
@@ -358,16 +365,7 @@ func (l *I18n) loadDirFiles() {
 				continue
 			}
 
-			var err error
-			if sl != nil {
-				err = sl.LoadFiles(dirPath + pathSep + fi.Name())
-			} else { // create new language instance
-				sl = ini.New()
-				err = sl.LoadFiles(dirPath + pathSep + fi.Name())
-				l.data[lang] = sl
-			}
-
-			if err != nil {
+			if err := sl.LoadFiles(dirPath + pathSep + fi.Name()); err != nil {
 				panic("fail to load language file: " + lang + ", error " + err.Error())
 			}
 		}
@@ -394,16 +392,11 @@ func (l *I18n) loadDirFilesFS() {
 			panic("read dir fail: " + dirPath + ", error " + err.Error())
 		}
 
-		sl := l.data[lang]
+		sl := l.dirData(lang)
 		for _, ent := range entries {
 			// skip dir and filter the specified format
 			if ent.IsDir() || !strings.HasSuffix(ent.Name(), ".ini") {
 				continue
-			}
-			// create the language data on its first file, like loadDirFiles
-			if sl == nil {
-				sl = ini.New()
-				l.data[lang] = sl
 			}
 			if err := loadFileFS(sl, l.fsys, path.Join(dirPath, ent.Name())); err != nil {
 				panic("fail to load language file: " + lang + ", error " + err.Error())
