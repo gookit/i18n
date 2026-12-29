@@ -152,6 +152,22 @@ func TestI18n_TransMode(t *testing.T) {
 	)
 }
 
+func TestI18n_ReplaceMode_args(t *testing.T) {
+	is := assert.New(t)
+
+	m := NewEmpty()
+	m.TransMode = ReplaceMode
+	m.Add("en", "English")
+	is.NoErr(m.LoadString("en", "desc = i am {name}, age is {age}"))
+
+	is.Eq("i am tom, age is 22", m.Tr("en", "desc", map[string]string{"name": "tom", "age": "22"}))
+
+	// the last field has no value
+	is.Eq("i am tom, age is {age}", m.Tr("en", "desc", "name", "tom", "age"))
+	is.Eq("i am {name}, age is {age}", m.Tr("en", "desc", "name"))
+	is.Eq("i am tom, age is {age}", m.Tr("en", "desc", []string{"{name}", "tom", "{age}"}))
+}
+
 func TestI18n_NewLang(t *testing.T) {
 	is := assert.New(t)
 

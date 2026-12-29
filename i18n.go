@@ -269,7 +269,7 @@ func (l *I18n) renderMessage(msg string, args ...interface{}) string {
 
 	// if args[0] is []string
 	if ss, ok := args[0].([]string); ok {
-		return strings.NewReplacer(ss...).Replace(msg)
+		return replacePairs(msg, ss)
 	}
 
 	var ss []string
@@ -284,6 +284,10 @@ func (l *I18n) renderMessage(msg string, args ...interface{}) string {
 
 			ss = append(ss, "{"+k+"}")
 			ss = append(ss, str)
+		}
+	} else if mp, ok := args[0].(map[string]string); ok {
+		for k, v := range mp {
+			ss = append(ss, "{"+k+"}", v)
 		}
 	} else {
 		// if args is: {field1, value1, field2, value2, ...}, try convert all element to string.
@@ -300,7 +304,12 @@ func (l *I18n) renderMessage(msg string, args ...interface{}) string {
 		}
 	}
 
-	return strings.NewReplacer(ss...).Replace(msg)
+	return replacePairs(msg, ss)
+}
+
+// replacePairs replaces old, new string pairs. An old string without a new one is ignored.
+func replacePairs(msg string, pairs []string) string {
+	return strings.NewReplacer(pairs[:len(pairs)/2*2]...).Replace(msg)
 }
 
 /************************************************************
