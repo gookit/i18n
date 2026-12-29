@@ -251,3 +251,10 @@ func TestI18n_LoadString(t *testing.T) {
 	is.Nil(err)
 	is.Eq("Blog", m.Tr("en", "name"))
 }
+
+func TestNewLangWithoutInitialLanguages(t *testing.T) {
+	l := New("", "en", nil).WithLang("en", "English")
+	assert.NoErr(t, l.LoadString("en", "name = Blog"))
+	assert.Eq(t, "Blog", l.Dt("name"))
+	assert.Eq(t, "English", l.Languages()["en"])
+}

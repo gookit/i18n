@@ -444,6 +444,9 @@ func (l *I18n) NewLang(lang string, name string) {
 	if name == "" {
 		name = strutil.UpperFirst(lang)
 	}
+	if l.languages == nil {
+		l.languages = make(map[string]string)
+	}
 	l.data[lang] = ini.New()
 	l.languages[lang] = name
 }
